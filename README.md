@@ -1,5 +1,7 @@
 # COOL 68 Open Driver App
 
+**English** | [简体中文](README.zh-CN.md)
+
 An open-source desktop app for the **Dareu COOL 68** hall-effect keyboard. It replaces the vendor's configuration
 software: lighting and per-key RGB, key remapping, macros, hall-effect tuning (actuation point, rapid trigger, dead zones),
 advanced keys, profiles, polling rate, and a live view of how far each key is pressed.
