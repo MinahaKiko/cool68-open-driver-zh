@@ -1,5 +1,14 @@
 # COOL 68 Open Driver App
 
+**English** | [简体中文](README.zh-CN.md)
+
+> **About this fork** — Based on the original [fernandoorteganu-glitch/Cool-68-open-driver--EN](https://github.com/fernandoorteganu-glitch/Cool-68-open-driver--EN) project (upstream `main`), this fork keeps all of the original features and adds:
+> - **Simplified Chinese localization** — the whole interface and its hints are translated; the language can be switched between English and 简体中文 at runtime (**Settings → Appearance → Language**), follows the Windows display language on first launch, and is remembered.
+> - **Refreshed UI with light / dark themes** — a new default light theme (white background, dark text) with a one-click Light / Dark (白天 / 黑夜) toggle in the sidebar and Settings; the Windows title bar follows the active theme.
+> - **Layout and interaction improvements** — Lighting, Performance, Advanced keys and Settings are redesigned to fit on one screen without scrolling; the effect picker is fully expanded; Performance is arranged as a full-width key heat map with a three-column tuning panel and travel gauge below; Settings uses a two-column layout; long descriptions wrap cleanly; switching language or theme rebuilds the interface in place and keeps you on the current page.
+>
+> The screenshots below are from the original project; this fork starts in the new light theme.
+
 An open-source desktop app for the **Dareu COOL 68** hall-effect keyboard. It replaces the vendor's configuration
 software: lighting and per-key RGB, key remapping, macros, hall-effect tuning (actuation point, rapid trigger, dead zones),
 advanced keys, profiles, polling rate, and a live view of how far each key is pressed.
@@ -37,11 +46,11 @@ Windows 10/11, 64-bit, keyboard connected with the USB cable.
 |---|---|
 | **Dashboard** | Firmware, profile switcher, polling rate (1000 / 2000 / 4000 / 8000 Hz), Win-lock, animated lighting preview |
 | **Keymap** | Click a key, pick what it does. Three layers (layer 0, Fn layer, layer 2): keys, modifiers, media, shortcuts, mouse buttons, your macros, raw values. **Restore layer defaults** undoes any mistake |
-| **Lighting** | All 20 effects grouped by what they support, colour wheel, brightness/speed, multicolour, side light, and a per-key colour painter. The preview animates each effect |
+| **Lighting** | All 20 effects grouped by what they support and shown in one expanded list, colour wheel, brightness/speed, multicolour, side light, and a per-key colour painter. The preview animates each effect |
 | **Performance** | Per-key **actuation point (0.1–4.0 mm)**, **rapid trigger**, **dead zones**, presets, a heat map, and the **live view**: press a key and watch the switch drawing move |
 | **Macros** | Record or type key sequences, upload them to the keyboard, assign them to keys |
 | **Advanced keys** | Toggle, tap/hold, SOCD (last input / priority / neutral) and multi-point keys |
-| **Settings** | Sleep timeout, key-combo mode, auto-calibration, overdrive, profile names |
+| **Settings** | Language (English / 简体中文), theme (Light / Dark), sleep timeout, key-combo mode, auto-calibration, overdrive, profile names |
 
 ## Is it safe?
 
@@ -65,23 +74,21 @@ Windows 10/11, 64-bit, keyboard connected with the USB cable.
 * `Fn+Tab` and `Fn+\` are defined in the firmware but do nothing; the app labels them *No function*.
 * Not supported: the dynamic-keystroke and "end" advanced-key types, and re-calibrating the switches.
 
-## Interface language / 中文界面
+## Language & theme
 
-The app follows the Windows display language: Simplified Chinese Windows starts in Chinese, everything else starts in
-English. You can also switch language at runtime in **Settings → Language** (English / 简体中文); the choice takes
-effect immediately and is remembered. To force a language for one run, use `--lang` or the `COOL68_LANG` environment
-variable:
+On first launch the app follows the Windows display language (Simplified Chinese on Chinese Windows, English otherwise) and starts in the light theme. You can switch between English and 简体中文 and between the Light (白天) and Dark (黑夜) themes at any time in **Settings → Appearance** or with the quick toggle at the bottom of the sidebar. Changes take effect immediately, are remembered for the next launch, and keep you on the current page. The Windows title bar follows the active theme.
+
+To force a language or theme for a single run, use `--lang` / `--theme` or the `COOL68_LANG` / `COOL68_THEME` environment variables:
 
 ```powershell
-python gui.py --lang zh_CN      # or: python gui.py --lang en
-$env:COOL68_LANG = "zh_CN"; python gui.py
+python gui.py --lang zh_CN --theme light    # Simplified Chinese + light (default look)
+python gui.py --lang en --theme dark        # English + the original dark look
+$env:COOL68_LANG = "zh_CN"; $env:COOL68_THEME = "light"; python gui.py
 ```
 
-The launch order is: `--lang` → `COOL68_LANG` → the saved Settings choice → the Windows display language.
+Language priority: `--lang` → `COOL68_LANG` → saved choice → Windows display language. Theme priority: `--theme` → `COOL68_THEME` → saved choice → light.
 
-Interface strings live in `app/locales/<code>.py` as one `{English source: translation}` dictionary per language and
-are looked up through `app.i18n.tr()`. Any string missing from a catalogue falls back to English. To add a language,
-create `app/locales/<code>.py` and register it in `app/locales/__init__.py`.
+Translations live in `app/locales/<code>.py` as `{English source: translation}` dictionaries looked up through `app.i18n.tr()`; missing entries fall back to English. The Light and Dark colour palettes are defined in `app/theme.py` (`LIGHT` / `DARK`).
 
 ## Tested with
 
@@ -91,8 +98,8 @@ they are untested and the app only opens the COOL 68's USB ID.
 ## Build from source
 
 ```powershell
-git clone https://github.com/fernandoorteganu-glitch/Cool-68-open-driver--EN
-cd Cool-68-open-driver--EN
+git clone https://github.com/MinahaKiko/cool68-open-driver-zh
+cd cool68-open-driver-zh
 python -m pip install -r requirements-dev.txt
 python gui.py                 # run the app
 python -m pytest              # unit tests (no keyboard needed)
