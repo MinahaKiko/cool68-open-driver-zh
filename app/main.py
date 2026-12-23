@@ -19,7 +19,7 @@ from .pages_a import DashboardPage, KeymapPage, LightingPage
 from .pages_b import AdvancedPage, MacrosPage, PerformancePage, SettingsPage
 from .widgets import Card
 from .store import MacroStore
-from .widgets import NavButton, Toast, button, label
+from .widgets import NavButton, Segmented, Toast, button, label
 
 NAV = [("", "Dashboard"), ("", "Keymap"), ("", "Lighting"), ("", "Performance"),
        ("", "Macros"), ("", "Advanced keys"), ("", "Settings")]
@@ -55,8 +55,8 @@ class Root(QWidget):
         p = QPainter(self)
         p.fillRect(self.rect(), QColor(theme.BG))
         w, h = self.width(), self.height()
-        for (cx, cy, r), col, a in (((w * 0.88, -h * 0.02, w * 0.62), self.colors[0], 70),
-                                    ((w * 0.35, h * 1.10, w * 0.55), self.colors[1], 52)):
+        for (cx, cy, r), col, a in (((w * 0.88, -h * 0.02, w * 0.62), self.colors[0], theme.GLOW_ALPHA[0]),
+                                    ((w * 0.35, h * 1.10, w * 0.55), self.colors[1], theme.GLOW_ALPHA[1])):
             g = QRadialGradient(cx, cy, r)
             c = QColor(col)
             c.setAlpha(a)
@@ -97,6 +97,9 @@ class Ctx:
 
     def set_language(self, code):
         self.win.set_language(code)
+
+    def set_theme(self, mode):
+        self.win.set_theme(mode)
 
 
 class MainWindow(QMainWindow):
@@ -154,6 +157,35 @@ class MainWindow(QMainWindow):
         i18n.save_language(i18n.set_language(code))
         self._rebuild_ui()
 
+    def set_theme(self, mode):
+        """Switch between the light and dark theme now (rebuilds the pages in place) and remember it."""
+        mode = theme.normalise_mode(mode)
+        if mode is None or mode == theme.get_mode():
+            return
+        theme.set_mode(mode)
+        theme.save_mode(mode)
+        app = QApplication.instance()
+        if app:
+            app.setPalette(theme.palette())
+            app.setStyleSheet(theme.stylesheet())
+        self._rebuild_ui()
+        self._apply_title_bar()
+
+    def _apply_title_bar(self):
+        """Match the Windows title bar to the active theme (dark caption in dark mode, light in light mode)."""
+        try:
+            hwnd = int(self.winId())
+            dwm = ctypes.windll.dwmapi
+            dark = theme.get_mode() == "dark"
+            caption, border = (0x00110D0A, 0x00110D0A) if dark else (0x00FBF7F5, 0x00EEE3DD)
+            for attr, val in ((20, 1 if dark else 0), (35, caption), (34, border)):
+                try:
+                    dwm.DwmSetWindowAttribute(hwnd, attr, ctypes.byref(ctypes.c_int(val)), 4)
+                except Exception:
+                    pass
+        except Exception:
+            pass
+
     def _rebuild_ui(self):
         page = self.page_index
         if self.pages:
@@ -190,6 +222,12 @@ class MainWindow(QMainWindow):
             self.navs.append(b)
             lay.addWidget(b)
         lay.addStretch()
+        lay.addWidget(label("Theme", "muted"))
+        self.theme_pick = Segmented([(theme.THEME_NAMES[m], m) for m in ("light", "dark")])
+        self.theme_pick.set_value(theme.get_mode())
+        self.theme_pick.changed.connect(self.set_theme)
+        lay.addWidget(self.theme_pick)
+        lay.addSpacing(8)
         card = QFrame()
         card.setObjectName("cardInner")
         cl = QVBoxLayout(card)
@@ -266,13 +304,7 @@ class MainWindow(QMainWindow):
         super().showEvent(e)
         if self.ctx.kb:
             self.pages[self.stack.currentIndex()].on_show()
-        try:  # dark title bar on Windows 10/11
-            hwnd = int(self.winId())
-            dwm = ctypes.windll.dwmapi
-            for attr, val in ((20, 1), (35, 0x00110D0A), (34, 0x00110D0A)):
-                dwm.DwmSetWindowAttribute(hwnd, attr, ctypes.byref(ctypes.c_int(val)), 4)
-        except Exception:
-            pass
+        self._apply_title_bar()
 
     def closeEvent(self, e):
         if self.ctx.kb:
@@ -316,11 +348,13 @@ def _install_qt_translator(app):
 def run():
     _install_excepthook()
     i18n.set_language(i18n.detect_language(sys.argv))
+    theme.set_mode(theme.detect_mode(sys.argv))
     app = QApplication(sys.argv)
     _install_qt_translator(app)
     app.setStyle("Fusion")
     theme.load_fonts()
     app.setFont(theme.ui_font(9))
+    app.setPalette(theme.palette())
     app.setStyleSheet(theme.stylesheet())
     w = MainWindow()
     w.show()

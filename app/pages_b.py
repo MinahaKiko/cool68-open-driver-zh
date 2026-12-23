@@ -1,9 +1,9 @@
 """Performance (Hall-effect), Macros, Advanced keys and Settings pages."""
 from PySide6.QtCore import QElapsedTimer, Qt, QTimer
 from PySide6.QtGui import QColor
-from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QCompleter, QHBoxLayout, QHeaderView, QInputDialog,
-                               QLineEdit, QListWidget, QMessageBox, QSpinBox, QStackedWidget, QTableWidget,
-                               QTableWidgetItem, QVBoxLayout, QWidget, QLabel)
+from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QCompleter, QGridLayout, QHBoxLayout, QHeaderView,
+                               QInputDialog, QLineEdit, QListWidget, QMessageBox, QSpinBox, QStackedWidget,
+                               QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget, QLabel)
 
 import cool68
 from cool68 import KEY_NAMES, KEY_POS, MACRO_KEYS
@@ -31,7 +31,7 @@ class PerformancePage(Page):
         self.travel, self.rt, self.safe = {}, {}, {}
         self.prec = 5
         left = Card("Keys", "Select keys to tune. Colour shows how deep each key actuates.")
-        self.view = KeyboardView(300)
+        self.view = KeyboardView(170)
         self.view.solid = True
         self.view.glow = False
         self.view.tint = False
@@ -39,26 +39,26 @@ class PerformancePage(Page):
         left.lay.addWidget(self.view, 1)
         left.lay.addWidget(HeatLegend())
         sel = QHBoxLayout()
-        sel.setSpacing(8)
+        sel.setSpacing(6)
         sel.addWidget(button("Select all", slot=self.select_all))
         sel.addWidget(button("WASD", slot=lambda: self.select_set([30, 43, 44, 45])))
         sel.addWidget(button("Clear selection", slot=lambda: self.select_set([])))
         sel.addStretch()
         sel.addWidget(button("Reload from keyboard", slot=self.invalidate))
         left.lay.addLayout(sel)
-        right = Card("Tuning")
-        top = QHBoxLayout()
-        top.setSpacing(28)
-        self.gauge = TravelGauge()
+
         gcard = Card("Switch travel")
-        gcard.setFixedWidth(430)
+        gcard.setFixedWidth(340)
+        self.gauge = TravelGauge()
         self.live_toggle = Toggle()
         self.live_toggle.toggled.connect(self.toggle_live)
-        gcard.lay.insertLayout(1, setting_row("Live view", "Press a key and watch it move (up to 9 selected keys)", self.live_toggle))
+        gcard.lay.insertLayout(1, setting_row("Live view", "Press a key and watch it move (up to 9 keys)", self.live_toggle))
         gcard.lay.addWidget(self.gauge, 1)          # fills the card, right under the title
         self.live_timer = QTimer(self, interval=16)
         self.live_timer.timeout.connect(self.poll_live)
         self.live_keys = []
+
+        right = Card("Tuning")
         self.act = LabeledSlider("Actuation point", 0.1, 4.0, 0.005, 2, " mm", 2.0)
         self.rt_on = Toggle()
         self.rt_up = LabeledSlider("Release distance", 0.005, 4.0, 0.005, 2, " mm", 0.3)
@@ -66,40 +66,45 @@ class PerformancePage(Page):
         self.safe_top = LabeledSlider("Dead zone at the top", 0.0, 0.5, 0.005, 2, " mm", 0.0)
         self.safe_bot = LabeledSlider("Dead zone at the bottom", 0.0, 0.5, 0.005, 2, " mm", 0.0)
         c1 = QVBoxLayout()
-        c1.setSpacing(14)
+        c1.setSpacing(6)
         c1.addWidget(self.act)
         c1.addLayout(setting_row("Rapid trigger", "Re-fires the moment you lift and press again", self.rt_on))
         c1.addWidget(self.rt_up)
         c1.addWidget(self.rt_down)
         c1.addStretch()
         c2 = QVBoxLayout()
-        c2.setSpacing(14)
+        c2.setSpacing(6)
         c2.addWidget(self.safe_top)
         c2.addWidget(self.safe_bot)
-        c2.addSpacing(6)
-        c2.addWidget(label("Quick presets (then press Apply)", "muted"))
-        presets = QHBoxLayout()
-        presets.setSpacing(8)
-        for name, vals in PRESETS.items():
-            presets.addWidget(button(name, chip=True, slot=lambda v=vals: self.preset(v)))
-        presets.addStretch()
+        c2.addSpacing(2)
+        c2.addWidget(label("Quick presets (then press Apply)", "muted", True))
+        presets = QGridLayout()
+        presets.setSpacing(5)
+        for i, (name, vals) in enumerate(PRESETS.items()):
+            presets.addWidget(button(name, chip=True, slot=lambda v=vals: self.preset(v)), i // 2, i % 2)
         c2.addLayout(presets)
         c2.addStretch()
-        c2.addWidget(button("Apply to selected", accent=True, slot=self.apply_selected))
-        c2.addWidget(button("Apply to all keys", slot=self.apply_all))
-        c2.addWidget(button("Reset selected", slot=self.reset_selected))
-        top.addLayout(c1, 1)
-        top.addLayout(c2, 1)
-        right.lay.addLayout(top, 1)
+        c3 = QVBoxLayout()
+        c3.setSpacing(6)
+        c3.addStretch()
+        c3.addWidget(button("Apply to selected", accent=True, slot=self.apply_selected))
+        c3.addWidget(button("Apply to all keys", slot=self.apply_all))
+        c3.addWidget(button("Reset selected", slot=self.reset_selected))
+        tune = QHBoxLayout()
+        tune.setSpacing(10)
+        tune.addLayout(c1, 1)
+        tune.addLayout(c2, 1)
+        tune.addLayout(c3, 0)
+        right.lay.addLayout(tune)
         for w in (self.act, self.rt_up, self.rt_down, self.safe_top, self.safe_bot):
             w.moving.connect(lambda _: self.update_gauge())
         self.rt_on.toggled.connect(lambda _: self.update_gauge())
-        self.body.addWidget(left, 5)                 # the keyboard gets the whole width
         lower = QHBoxLayout()
-        lower.setSpacing(16)
-        lower.addWidget(right, 1)
-        lower.addWidget(gcard)
-        self.body.addLayout(lower, 4)
+        lower.setSpacing(10)
+        lower.addWidget(right, 1)                    # the keyboard gets the whole width above
+        lower.addWidget(gcard, 0)
+        self.body.addWidget(left, 1)
+        self.body.addLayout(lower, 1)
 
     @guarded
     def load(self):
@@ -467,7 +472,7 @@ class MacrosPage(Page):
         self.rec_btn.setText(tr("■ Stop") if self.recording else tr("● Record"))
         if self.recording:
             self.recorder.setText(tr("Recording… press keys in here"))
-            self.recorder.setStyleSheet(f"background:{theme.CARD_HI}; border:2px solid {theme.BAD}; border-radius:12px; color:white;")
+            self.recorder.setStyleSheet(f"background:{theme.CARD_HI}; border:2px solid {theme.BAD}; border-radius:12px; color:{theme.TEXT};")
             self.recorder.setFocus()
             self.clock.start()
             self.pressed = set()
@@ -517,7 +522,7 @@ class AdvancedPage(Page):
         top.insertWidget(0, self.layers)
         self.body.addLayout(top)
         left = Card("Keys", "Tags show keys that already have a behaviour")
-        self.view = KeyboardView(170)
+        self.view = KeyboardView(150)
         self.view.clicked.connect(self.on_key)
         left.lay.addWidget(self.view, 1)
         right = Card("Behaviour")
@@ -542,8 +547,8 @@ class AdvancedPage(Page):
         def page(*rows):
             w = QWidget()
             lay = QVBoxLayout(w)
-            lay.setContentsMargins(0, 8, 0, 0)
-            lay.setSpacing(10)
+            lay.setContentsMargins(0, 4, 0, 0)
+            lay.setSpacing(6)
             for r in rows:
                 lay.addWidget(r) if isinstance(r, QWidget) else lay.addLayout(r)
             lay.addStretch()
@@ -643,14 +648,27 @@ class AdvancedPage(Page):
 class SettingsPage(Page):
     def __init__(self, ctx):
         super().__init__(ctx, "Settings", "Polling rate, power, behaviour and profiles")
-        lang = Card("Language", "Takes effect immediately and is remembered next time")
+        look = Card("Appearance")
+        look_row = QHBoxLayout()
+        look_row.setSpacing(8)
+        look_row.addWidget(label("Language", "muted"))
         self.language = Segmented([(i18n.LANGUAGE_NAMES.get(c, c), c) for c in i18n.available_languages()])
         self.language.set_value(i18n.get_language())
         self.language.changed.connect(self.set_language)
-        lang.lay.addWidget(self.language)
-        self.body.addWidget(lang)
+        look_row.addWidget(self.language)
+        look_row.addStretch(1)
+        look_row.addWidget(label("Theme", "muted"))
+        self.theme_pick = Segmented([(theme.THEME_NAMES[m], m) for m in ("light", "dark")])
+        self.theme_pick.set_value(theme.get_mode())
+        self.theme_pick.changed.connect(self.set_theme)
+        look_row.addWidget(self.theme_pick)
+        look.lay.addLayout(look_row)
+        self.body.addWidget(look)
+
         cols = QHBoxLayout()
-        cols.setSpacing(16)
+        cols.setSpacing(10)
+        left = QVBoxLayout()
+        left.setSpacing(10)
         a = Card("Performance & power")
         a.lay.addWidget(label("Polling rate", "muted"))
         self.polling = Segmented([(f"{hz} Hz", hz) for hz in cool68.POLLING_LEVELS])
@@ -663,8 +681,22 @@ class SettingsPage(Page):
             self.sleep.addItem(tr(name), v)
         self.sleep.activated.connect(self.set_sleep)
         a.lay.addLayout(setting_row("Sleep after", "The keyboard can't report this, so it shows blank until you set it", self.sleep))
-        self.toggles = {}
+
+        prof = Card("Profiles", "Three separate sets of settings. Names are stored on the keyboard.")
+        self.names = [QLineEdit() for _ in range(3)]
+        for i, e in enumerate(self.names):
+            e.setPlaceholderText(tr("Profile {n}").format(n=i + 1))
+            e.setMaxLength(cool68.PROFILE_NAME_MAX)
+            prof.lay.addLayout(row(label(tr("Profile {n}").format(n=i + 1)), e, stretch=[0, 1]))
+        prof.lay.addLayout(row(button("Save names", accent=True, slot=self.save_names), None))
+        left.addWidget(a)
+        left.addWidget(prof)
+        left.addStretch()
+
+        right = QVBoxLayout()
+        right.setSpacing(10)
         b = Card("Behaviour")
+        self.toggles = {}
         for key, title, desc, getter, setter in (
                 ("win", "Windows key lock", "Ignore the Win key", cool68.Cool68.get_win_lock, cool68.Cool68.set_win_lock),
                 ("mac", "Mac layout", "Swap Alt and Win for macOS", cool68.Cool68.get_mac_mode, cool68.Cool68.set_mac_mode),
@@ -675,40 +707,37 @@ class SettingsPage(Page):
             t.toggled.connect(lambda on, s=setter, n=title: self.flag(s, n, on))
             self.toggles[key] = (t, getter)
             b.lay.addLayout(setting_row(title, desc, t))
-        a.lay.addStretch()
-        b.lay.addStretch()
-        cols.addWidget(a, 1)
-        cols.addWidget(b, 1)
-        self.body.addLayout(cols)
-        c = Card("Profiles", "Three separate sets of settings. Names are stored on the keyboard.")
-        self.names = [QLineEdit() for _ in range(3)]
-        for i, e in enumerate(self.names):
-            e.setPlaceholderText(tr("Profile {n}").format(n=i + 1))
-            e.setMaxLength(cool68.PROFILE_NAME_MAX)
-            c.lay.addLayout(row(label(tr("Profile {n}").format(n=i + 1)), e, stretch=[0, 1]))
-        c.lay.addLayout(row(button("Save names", accent=True, slot=self.save_names), None))
+        right.addWidget(b)
+
+        bottom = QHBoxLayout()
+        bottom.setSpacing(10)
         d = Card("Sensors")
         self.cal = label("Read the recorded min/max sensor values for every key.", "muted", True)
         d.lay.addWidget(self.cal)
         d.lay.addWidget(button("Read calibration", slot=self.read_cal))
         d.lay.addStretch()
-        c.lay.addStretch()
-        bottom = QHBoxLayout()
-        bottom.setSpacing(16)
-        bottom.addWidget(c, 1)
-        bottom.addWidget(d, 1)
-        self.body.addLayout(bottom)
         about = Card("About")
         about.lay.addWidget(label(tr("COOL 68 Open Driver App  ·  version {version}").format(version=__version__)))
         about.lay.addWidget(label("An unofficial, open-source tool for the Dareu COOL 68. It is not made by or affiliated "
                                   "with Dareu. It only sends configuration commands and never flashes firmware. "
                                   "Use it at your own risk.", "muted", True))
-        self.body.addWidget(about)
+        bottom.addWidget(d, 2)
+        bottom.addWidget(about, 3)
+        right.addLayout(bottom)
+        right.addStretch()
+
+        cols.addLayout(left, 1)
+        cols.addLayout(right, 1)
+        self.body.addLayout(cols)
         self.body.addStretch()
 
     def set_language(self, code):
         if code != i18n.get_language():
             self.ctx.set_language(code)
+
+    def set_theme(self, mode):
+        if mode != theme.get_mode():
+            self.ctx.set_theme(mode)
 
     @guarded
     def load(self):

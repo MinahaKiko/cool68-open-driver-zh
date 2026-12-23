@@ -35,8 +35,8 @@ class Page(QWidget):
         self.ctx = ctx
         self.loaded = False
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(32, 26, 32, 24)
-        outer.setSpacing(18)
+        outer.setContentsMargins(26, 12, 26, 12)
+        outer.setSpacing(8)
         self.page_colors = theme.PAGE_COLORS.get(title, (theme.ACCENT, theme.ACCENT2))
         head = QVBoxLayout()
         head.setSpacing(0)
@@ -44,7 +44,7 @@ class Page(QWidget):
         head.addWidget(label(subtitle, "muted"))
         outer.addLayout(head)
         self.body = QVBoxLayout()
-        self.body.setSpacing(16)
+        self.body.setSpacing(8)
         outer.addLayout(self.body, 1)
 
     def on_show(self):
@@ -64,7 +64,7 @@ class Page(QWidget):
             self.on_show()
 
 
-def row(*widgets, stretch=None, spacing=12):
+def row(*widgets, stretch=None, spacing=8):
     lay = QHBoxLayout()
     lay.setSpacing(spacing)
     for i, w in enumerate(widgets):
@@ -80,7 +80,7 @@ def setting_row(title, desc, control):
     col = QVBoxLayout()
     col.setSpacing(0)
     col.addWidget(label(title))
-    col.addWidget(label(desc, "muted"))
+    col.addWidget(label(desc, "muted", True))
     lay.addLayout(col, 1)
     lay.addWidget(control, 0, Qt.AlignRight | Qt.AlignVCenter)
     return lay
@@ -313,10 +313,11 @@ class EffectPicker(QWidget):
         super().__init__()
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(4)
+        lay.setSpacing(1)
         self.tiles = {}
         for name, note, modes in effects.GROUPS:
             head = QHBoxLayout()
+            head.setSpacing(4)
             head.addWidget(label(tr(name).upper(), "muted"))
             if note:
                 n = label("·  " + tr(note), "muted")
@@ -324,7 +325,7 @@ class EffectPicker(QWidget):
             head.addStretch()
             lay.addLayout(head)
             grid = QGridLayout()
-            grid.setSpacing(8)
+            grid.setSpacing(5)
             for i, m in enumerate(modes):
                 b = button(LIGHT_MODES[m], tile=True)
                 b.clicked.connect(lambda _=False, m=m: self.picked.emit(m))
@@ -333,7 +334,7 @@ class EffectPicker(QWidget):
             for c in range(4):
                 grid.setColumnStretch(c, 1)
             lay.addLayout(grid)
-            lay.addSpacing(8)
+            lay.addSpacing(4)
         lay.addStretch()
 
     def set_mode(self, m):
@@ -349,7 +350,7 @@ class ZonePanel(QWidget):
         super().__init__()
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(14)
+        lay.setSpacing(8)
         self._unknown = False                   # the keyboard reported a black colour (see load())
         self.picker = ColorPicker()
         self.picker.changed.connect(self._picked)
@@ -420,19 +421,19 @@ class LightingPage(Page):
         self.tabs.changed.connect(self.switch)
         self.body.addWidget(self.tabs)
         prev = Card()
-        prev.lay.setContentsMargins(14, 12, 14, 10)
-        self.view = EffectView(250)
+        prev.lay.setContentsMargins(14, 10, 14, 8)
+        self.view = EffectView(160)
         self.view.clicked.connect(self.on_key)
         prev.lay.addWidget(self.view, 1)
         self.hint = label("Preview of the effect. Click keys to see reactive effects. It is an approximation: "
                           "the keyboard can't report what it is actually showing.", "muted", True)
         prev.lay.addWidget(self.hint)
-        self.body.addWidget(prev, 2)
+        self.body.addWidget(prev, 1)
         self.stack = QStackedWidget()
         self.stack.addWidget(self.build_back())
         self.stack.addWidget(self.build_side())
         self.stack.addWidget(self.build_perkey())
-        self.body.addWidget(self.stack, 3)
+        self.body.addWidget(self.stack, 0)
         self.timer = QTimer(self, singleShot=True, interval=130)
         self.timer.timeout.connect(self.send_live)
 
@@ -441,16 +442,11 @@ class LightingPage(Page):
         w = QWidget()
         lay = QHBoxLayout(w)
         lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(16)
+        lay.setSpacing(10)
         c1 = Card("Effect")
         self.picker = EffectPicker()
         self.picker.picked.connect(self.pick_back)
-        sc = QScrollArea()
-        sc.setWidgetResizable(True)
-        sc.setWidget(self.picker)
-        self.picker.setAutoFillBackground(False)
-        sc.viewport().setAutoFillBackground(False)
-        c1.lay.addWidget(sc, 1)
+        c1.lay.addWidget(self.picker, 1)
         c2 = Card("Colour & motion")
         self.back = ZonePanel()
         self.back.changed.connect(self.live)
@@ -463,7 +459,7 @@ class LightingPage(Page):
         w = QWidget()
         lay = QHBoxLayout(w)
         lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(16)
+        lay.setSpacing(10)
         c1 = Card("Side light", "The glowing edge strip around the board")
         self.side_combo = QComboBox()
         for m in range(20):
@@ -485,12 +481,12 @@ class LightingPage(Page):
         w = QWidget()
         lay = QHBoxLayout(w)
         lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(16)
+        lay.setSpacing(10)
         c1 = Card("Paint your keys", "Select keys on the preview above (Ctrl+click for several), or turn on paint-on-click.")
         self.paint_click = Toggle()
         c1.lay.addLayout(setting_row("Paint on click", "Every key you click gets the current colour", self.paint_click))
         grid = QGridLayout()
-        grid.setSpacing(8)
+        grid.setSpacing(6)
         for i, (text, slot, kw) in enumerate((
                 ("Paint selected", self.paint_selected, {}), ("Fill all", self.fill_all, {}),
                 ("Clear all", self.clear_all, {}), ("Read from keyboard", self.read, {}),

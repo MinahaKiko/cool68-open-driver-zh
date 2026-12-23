@@ -46,30 +46,31 @@ class HeatLegend(QWidget):
 
     def __init__(self):
         super().__init__()
-        self.setFixedHeight(40)
+        self.setFixedHeight(32)
 
     def paintEvent(self, _):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         w = self.width()
-        bar = QRectF(8, 4, w - 16, 12)
+        bar = QRectF(8, 2, w - 16, 10)
         g = QLinearGradient(bar.left(), 0, bar.right(), 0)
         for mm, c in HEAT_STOPS:
             g.setColorAt((mm - 0.1) / 3.9, QColor(c))
         p.setPen(Qt.NoPen)
         p.setBrush(g)
-        p.drawRoundedRect(bar, 6, 6)
+        p.drawRoundedRect(bar, 5, 5)
         p.setFont(theme.ui_font(7))
         p.setPen(QColor(theme.MUTED))
         for mm, txt in ((0.1, tr("0.1 mm  sensitive")), (1.0, "1"), (2.0, "2"), (3.0, "3"), (4.0, tr("4 mm  deep"))):
             x = bar.left() + bar.width() * (mm - 0.1) / 3.9
             al = Qt.AlignLeft if mm == 0.1 else Qt.AlignRight if mm == 4.0 else Qt.AlignHCenter
-            r = QRectF(x - 60, 19, 120, 16) if al == Qt.AlignHCenter else (QRectF(x, 19, 140, 16) if al == Qt.AlignLeft else QRectF(x - 140, 19, 140, 16))
+            r = QRectF(x - 60, 14, 120, 16) if al == Qt.AlignHCenter else (QRectF(x, 14, 140, 16) if al == Qt.AlignLeft else QRectF(x - 140, 14, 140, 16))
             p.drawText(r, al | Qt.AlignVCenter, txt)
 
 
 def _tints():
-    t = {1: theme.BAD, 27: theme.ACCENT, 54: theme.ACCENT, 72: theme.ACCENT2, 70: "#3a4666"}
+    """Colour hints for modifier / navigation keycaps, rebuilt for the active theme."""
+    t = {1: theme.BAD, 27: theme.ACCENT, 54: theme.ACCENT, 72: theme.ACCENT2, 70: theme.TINT_SPACE}
     for p in (28, 42, 55, 66, 67, 68, 69, 71, 73):
         t[p] = theme.BLUE
     for p in (74, 75, 76, 77):
@@ -79,17 +80,14 @@ def _tints():
     return t
 
 
-KEY_TINTS = _tints()
-
-
 class Card(QFrame):
     def __init__(self, title=None, subtitle=None):
         super().__init__()
         self.setObjectName("card")
         self.colors = (theme.ACCENT, theme.ACCENT2)
         self.lay = QVBoxLayout(self)
-        self.lay.setContentsMargins(20, 18, 20, 20)
-        self.lay.setSpacing(12)
+        self.lay.setContentsMargins(16, 12, 16, 14)
+        self.lay.setSpacing(8)
         if title:
             h = QLabel(tr(title))
             h.setObjectName("h2")
@@ -117,7 +115,7 @@ class Card(QFrame):
         p.fillRect(QRectF(0, 0, self.width(), 3), g)
         glow = QLinearGradient(0, 0, 0, 90)
         t = QColor(self.colors[0])
-        t.setAlpha(26)
+        t.setAlpha(theme.CARD_GLOW_ALPHA)
         glow.setColorAt(0, t)
         t.setAlpha(0)
         glow.setColorAt(1, t)
@@ -131,7 +129,7 @@ class GradientLabel(QLabel):
         super().__init__(text)
         self.colors = colors
         self.setObjectName("gtitle")
-        self.setMinimumHeight(58)
+        self.setMinimumHeight(42)
 
     def paintEvent(self, _):
         p = QPainter(self)
@@ -215,13 +213,14 @@ class Toggle(QAbstractButton):
         p.setRenderHint(QPainter.Antialiasing)
         r = QRectF(self.rect()).adjusted(1, 1, -1, -1)
         g = QLinearGradient(r.topLeft(), r.topRight())
-        g.setColorAt(0, theme.mix("#2a3148", theme.ACCENT, self._x))
-        g.setColorAt(1, theme.mix("#2a3148", theme.ACCENT2, self._x))
+        g.setColorAt(0, theme.mix(theme.TOGGLE_OFF, theme.ACCENT, self._x))
+        g.setColorAt(1, theme.mix(theme.TOGGLE_OFF, theme.ACCENT2, self._x))
         p.setBrush(g)
-        p.setPen(Qt.NoPen)
+        p.setPen(QPen(theme.mix(theme.TOGGLE_OFF, theme.TEXT, 0.16), 1))
         p.drawRoundedRect(r, r.height() / 2, r.height() / 2)
         d = r.height() - 6
         x = r.left() + 3 + (r.width() - d - 6) * self._x
+        p.setPen(QPen(theme.mix(theme.TOGGLE_OFF, theme.TEXT, 0.22), 1))
         p.setBrush(QColor("white"))
         p.drawEllipse(QRectF(x, r.top() + 3, d, d))
 
@@ -234,7 +233,7 @@ class Segmented(QWidget):
         super().__init__()
         lay = QHBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(8)
+        lay.setSpacing(6)
         self.group = QButtonGroup(self)
         self.group.setExclusive(True)
         self.buttons = {}
@@ -267,7 +266,7 @@ class LabeledSlider(QWidget):
         self.step, self.decimals, self.unit = step, decimals, unit
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(4)
+        lay.setSpacing(2)
         top = QHBoxLayout()
         top.addWidget(label(text))
         top.addStretch()
@@ -313,7 +312,7 @@ class ColorWheel(QWidget):
 
     def __init__(self):
         super().__init__()
-        self.setMinimumSize(170, 170)
+        self.setMinimumSize(130, 130)
         self.h, self.s, self.v = 0.0, 1.0, 1.0
         self.setCursor(Qt.CrossCursor)
 
@@ -356,7 +355,7 @@ class ColorWheel(QWidget):
         p.setBrush(QColor(0, 0, 0, int(255 * (1 - self.v))))
         p.drawEllipse(r)
         if not self.isEnabled():
-            p.setBrush(QColor(10, 12, 17, 200))
+            p.setBrush(QColor(*theme.WHEEL_MASK))
             p.drawEllipse(r)
             p.setPen(QColor(theme.MUTED))
             p.setFont(theme.ui_font(8))
@@ -398,29 +397,30 @@ class ColorPicker(QWidget):
         super().__init__()
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(10)
+        lay.setSpacing(6)
         self.wheel = ColorWheel()
-        self.wheel.setMaximumHeight(240)
+        self.wheel.setMaximumHeight(150)
         lay.addWidget(self.wheel, 1)
         self.val = QSlider(Qt.Horizontal)
         self.val.setRange(0, 100)
         self.val.setValue(100)
         lay.addWidget(self.val)
         row = QHBoxLayout()
+        row.setSpacing(8)
         self.swatch = QFrame()
-        self.swatch.setFixedSize(34, 34)
+        self.swatch.setFixedSize(26, 26)
         self.hex = QLineEdit()
         self.hex.setMaxLength(7)
         row.addWidget(self.swatch)
         row.addWidget(self.hex, 1)
         lay.addLayout(row)
         pr = QHBoxLayout()
-        pr.setSpacing(6)
+        pr.setSpacing(5)
         for c in PRESETS:
             b = QPushButton()
-            b.setFixedSize(22, 22)
+            b.setFixedSize(18, 18)
             b.setCursor(Qt.PointingHandCursor)
-            b.setStyleSheet(f"background:{c}; border-radius:11px; border:2px solid #0a0c11; padding:0;")
+            b.setStyleSheet(f"background:{c}; border-radius:9px; border:2px solid {theme.SWATCH_BORDER}; padding:0;")
             b.clicked.connect(lambda _=False, c=c: self.set_color(QColor(c), True))
             pr.addWidget(b)
         pr.addStretch()
@@ -453,7 +453,7 @@ class ColorPicker(QWidget):
 
     def _sync(self):
         c = self.color()
-        self.swatch.setStyleSheet(f"background:{c.name()}; border-radius:10px; border:1px solid #2b3350;")
+        self.swatch.setStyleSheet(f"background:{c.name()}; border-radius:8px; border:1px solid {theme.SWATCH_BORDER};")
         self.hex.setText(c.name().upper())
 
 
@@ -469,6 +469,7 @@ class KeyboardView(QWidget):
         self.tint = True
         self.solid = False          # draw fills as solid, high-contrast keycaps (heat maps)
         self.live = {}              # pos -> 0..1 live press depth, drawn as a bar inside the keycap
+        self.tints = _tints()
         self.setMouseTracking(True)
         self.setMinimumHeight(min_height)
         self.setCursor(Qt.PointingHandCursor)
@@ -504,21 +505,23 @@ class KeyboardView(QWidget):
                 p.setPen(Qt.NoPen)
                 p.setBrush(c)
                 p.drawRoundedRect(r.adjusted(-i, -i, i, i), radius + i, radius + i)
-        base_top, base_bot = QColor("#2c3248"), QColor("#1a1f30")
+        base_top, base_bot = QColor(theme.KEY_TOP), QColor(theme.KEY_BOTTOM)
         if pos == self.hover:
-            base_top, base_bot = base_top.lighter(125), base_bot.lighter(125)
+            base_top, base_bot = QColor(theme.KEY_HOVER_TOP), QColor(theme.KEY_HOVER_BOTTOM)
         if fill is not None and self.solid:
             base_top, base_bot = QColor(fill).lighter(112), QColor(fill).darker(128)
         elif fill is not None:
-            base_top, base_bot = theme.mix(base_top, fill, 0.55), theme.mix(base_bot, fill, 0.40)
-        elif self.tint and pos in KEY_TINTS:
-            base_top, base_bot = theme.mix(base_top, KEY_TINTS[pos], 0.30), theme.mix(base_bot, KEY_TINTS[pos], 0.20)
+            m1, m2 = theme.KEY_FILL_MIX
+            base_top, base_bot = theme.mix(base_top, fill, m1), theme.mix(base_bot, fill, m2)
+        elif self.tint and pos in self.tints:
+            m1, m2 = theme.TINT_MIX
+            base_top, base_bot = theme.mix(base_top, self.tints[pos], m1), theme.mix(base_bot, self.tints[pos], m2)
         g = QLinearGradient(r.topLeft(), r.bottomLeft())
         g.setColorAt(0, base_top)
         g.setColorAt(1, base_bot)
         p.setBrush(g)
-        outline = QColor("white") if (sel and self.solid) else QColor(theme.ACCENT2)
-        p.setPen(QPen(outline if sel else QColor("#0a0c11"), 3 if sel else 1))
+        outline = QColor(theme.SOLID_SEL) if (sel and self.solid) else QColor(theme.ACCENT2)
+        p.setPen(QPen(outline if sel else QColor(theme.KEY_EDGE), 3 if sel else 1))
         p.drawRoundedRect(r, radius, radius)
         face = r.adjusted(r.width() * 0.07, r.height() * 0.07, -r.width() * 0.07, -r.height() * 0.16)
         fg = QLinearGradient(face.topLeft(), face.bottomLeft())
@@ -533,15 +536,22 @@ class KeyboardView(QWidget):
             p.setBrush(ring)
             p.drawRoundedRect(face, radius * 0.8, radius * 0.8)
         frac = self.live.get(pos)
-        if frac:                                   # live press depth: a dark bar rising from the bottom
+        if frac:                                   # live press depth: a bar rising from the bottom
             bar = QRectF(face.left(), face.bottom() - face.height() * min(frac, 1.0), face.width(),
                          face.height() * min(frac, 1.0))
             p.setPen(Qt.NoPen)
-            p.setBrush(QColor(10, 12, 20, 150))
+            p.setBrush(QColor(*theme.LIVE_BAR))
             p.drawRoundedRect(bar, radius * 0.8, radius * 0.8)
         text = self.labels.get(pos, KEY_NAMES.get(pos, ""))
-        light = fill is not None and (_luminance(fill) > 0.42 if self.solid else fill.lightness() > 150)
-        ink = QColor("#10131a") if light else QColor(theme.TEXT)
+        if fill is not None and self.solid:
+            light = _luminance(fill) > 0.42
+            ink = QColor("#10131a") if light else QColor("#ffffff")
+        elif fill is not None:
+            light = _luminance(theme.mix(base_top, base_bot, 0.5)) > 0.45
+            ink = QColor("#10131a") if light else QColor("#f4f6fb")
+        else:
+            light = False
+            ink = QColor(theme.KEY_INK)
         sub = self.sub.get(pos)
         main_rect = face.adjusted(2, 0, -2, -face.height() * 0.30) if sub else face.adjusted(2, 0, -2, 0)
         p.setPen(ink)
@@ -549,9 +559,12 @@ class KeyboardView(QWidget):
         p.drawText(main_rect, Qt.AlignCenter | Qt.TextWordWrap, text)
         if sub:
             p.setFont(small)
-            sub_ink = QColor(ink)
-            sub_ink.setAlpha(190)
-            p.setPen(sub_ink if (light or self.solid) else QColor(theme.MUTED))
+            if fill is not None:
+                sub_ink = QColor(ink)
+                sub_ink.setAlpha(200)
+            else:
+                sub_ink = QColor(theme.MUTED)
+            p.setPen(sub_ink)
             p.drawText(face.adjusted(0, face.height() * 0.45, 0, 0), Qt.AlignCenter, sub)
 
     @staticmethod
@@ -683,7 +696,7 @@ class TravelGauge(QWidget):
 
     def __init__(self):
         super().__init__()
-        self.setMinimumSize(360, 380)
+        self.setMinimumSize(260, 205)
         self.act, self.rt_on, self.rt_up, self.rt_down = 2.0, False, 0.3, 0.3
         self.safe_top, self.safe_bot = 0.0, 0.0
         self._shown = 0.0
@@ -803,8 +816,12 @@ class TravelGauge(QWidget):
         d = travel * min(max(depth, 0.0), 4.2) / 4.0
         # soft glow behind the switch
         glow = QRadialGradient(ox + 360 * scale, oy + 360 * scale, 330 * scale)
-        glow.setColorAt(0, QColor(139, 92, 246, 55))
-        glow.setColorAt(1, QColor(139, 92, 246, 0))
+        gc = QColor(theme.ACCENT)
+        gc.setAlpha(theme.GAUGE_GLOW_ALPHA)
+        glow.setColorAt(0, gc)
+        gc = QColor(theme.ACCENT)
+        gc.setAlpha(0)
+        glow.setColorAt(1, gc)
         p.setPen(Qt.NoPen)
         p.setBrush(glow)
         p.drawRect(self.rect())
@@ -831,13 +848,13 @@ class TravelGauge(QWidget):
         rg = QLinearGradient(0, y0, 0, y4)
         rg.setColorAt(0, QColor(theme.ACCENT2))
         rg.setColorAt(1, QColor(theme.ACCENT))
-        p.setPen(QPen(QColor("#2b3350"), 5, Qt.SolidLine, Qt.RoundCap))
+        p.setPen(QPen(QColor(theme.GAUGE_TRACK), 5, Qt.SolidLine, Qt.RoundCap))
         p.drawLine(QPointF(rx, y0), QPointF(rx, y4))
         p.setPen(QPen(QBrush(rg), 5, Qt.SolidLine, Qt.RoundCap))
         p.drawLine(QPointF(rx, y0), QPointF(rx, sy(min(depth, 4.0))))
         p.setFont(theme.ui_font(7))
         for mm in range(5):
-            p.setPen(QPen(QColor("#5a6486"), 1.2))
+            p.setPen(QPen(QColor(theme.GAUGE_TICK), 1.2))
             p.drawLine(QPointF(rx - 8, sy(mm)), QPointF(rx + 8, sy(mm)))
             p.setPen(QColor(theme.MUTED))
             p.drawText(QRectF(rx + 12, sy(mm) - 9, 44, 18), Qt.AlignLeft | Qt.AlignVCenter, f"{mm} mm")
@@ -853,13 +870,13 @@ class TravelGauge(QWidget):
                 p.setFont(theme.ui_font(7))
                 p.drawText(QRectF(ox + 8, yy + (1 if off > 0 else -17), 150, 16), Qt.AlignLeft | Qt.AlignVCenter, txt)
         ay = sy(min(self._shown, 4.0))
-        p.setPen(QPen(QColor("white"), 2.6))
+        p.setPen(QPen(QColor(theme.TEXT), 2.6))
         p.drawLine(QPointF(left, ay), QPointF(rx + 6, ay))
-        p.setBrush(QColor("white"))
+        p.setBrush(QColor(theme.TEXT))
         p.setPen(Qt.NoPen)
         p.drawEllipse(QPointF(rx, ay), 6, 6)
         if self.live is not None:
-            p.setPen(QColor(theme.GOOD) if self.live_pressed else QColor("white"))
+            p.setPen(QColor(theme.GOOD) if self.live_pressed else QColor(theme.TEXT))
             p.setFont(theme.head_font(26))
             p.drawText(QRectF(0, 4, w, 40), Qt.AlignHCenter | Qt.AlignVCenter, f"{self.live:.2f} mm")
             p.setFont(theme.ui_font(8))
@@ -867,7 +884,7 @@ class TravelGauge(QWidget):
             p.drawText(QRectF(0, 42, w, 20), Qt.AlignHCenter | Qt.AlignVCenter,
                        tr("● LIVE   (actuation set to {distance} mm)").format(distance=f"{self.act:.2f}"))
         else:
-            p.setPen(QColor("white"))
+            p.setPen(QColor(theme.TEXT))
             p.setFont(theme.head_font(26))
             p.drawText(QRectF(0, 4, w, 40), Qt.AlignHCenter | Qt.AlignVCenter, f"{self.act:.2f} mm")
             p.setFont(theme.ui_font(8))
@@ -885,7 +902,7 @@ class NavButton(QPushButton):
         self.setFixedHeight(46)
         self.glyph, self.text_ = glyph, text
         self.setStyleSheet("QPushButton{border:none;background:transparent;border-radius:12px;}"
-                           "QPushButton:hover{background:#151a28;}")
+                           f"QPushButton:hover{{background:{theme.NAV_HOVER};}}")
 
     def paintEvent(self, _):
         p = QPainter(self)
@@ -894,8 +911,8 @@ class NavButton(QPushButton):
         if self.isChecked():
             g = QLinearGradient(r.topLeft(), r.topRight())
             c1, c2 = QColor(self.colors[0]), QColor(self.colors[1])
-            c1.setAlpha(95)
-            c2.setAlpha(22)
+            c1.setAlpha(theme.NAV_TOP_ALPHA)
+            c2.setAlpha(theme.NAV_BOTTOM_ALPHA)
             g.setColorAt(0, c1)
             g.setColorAt(1, c2)
             p.setPen(Qt.NoPen)
@@ -905,13 +922,13 @@ class NavButton(QPushButton):
             p.drawRoundedRect(QRectF(r.left(), r.center().y() - 12, 4, 24), 2, 2)
         elif self.underMouse():
             p.setPen(Qt.NoPen)
-            p.setBrush(QColor("#151a28"))
+            p.setBrush(QColor(theme.NAV_HOVER))
             p.drawRoundedRect(r, 12, 12)
         p.setFont(theme.icon_font(15))
         icon = QColor(self.colors[0]) if self.isChecked() else theme.mix(self.colors[0], theme.MUTED, 0.45)
         p.setPen(icon)
         p.drawText(QRectF(r.left() + 14, r.top(), 30, r.height()), Qt.AlignCenter, self.glyph)
-        p.setPen(QColor("white") if self.isChecked() else QColor(theme.MUTED))
+        p.setPen(QColor(theme.NAV_TEXT) if self.isChecked() else QColor(theme.MUTED))
         p.setFont(theme.ui_font(10, QFont.DemiBold if self.isChecked() else QFont.Normal))
         p.drawText(QRectF(r.left() + 54, r.top(), r.width() - 60, r.height()), Qt.AlignVCenter | Qt.AlignLeft, self.text_)
 
@@ -931,8 +948,8 @@ class Toast(QLabel):
 
     def show_message(self, text, kind="ok"):
         color = {"ok": theme.GOOD, "error": theme.BAD, "info": theme.ACCENT2}[kind]
-        self.setStyleSheet(f"background:#10141f; border:1px solid {color}; border-left:5px solid {color};"
-                           f"border-radius:12px; padding:12px 20px; color:{theme.TEXT};")
+        self.setStyleSheet(f"background:{theme.TOAST_BG}; border:1px solid {color}; border-left:5px solid {color};"
+                           f"border-radius:12px; padding:10px 18px; color:{theme.TEXT};")
         self.setText(text)
         self.adjustSize()
         p = self.parentWidget()
